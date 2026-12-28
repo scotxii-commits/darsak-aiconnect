@@ -4,26 +4,32 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>درسك — خطط تعلّم بالعربية مع AI Connect</title>
-    <meta name="description" content="ابحث عن دروس قصيرة بالعربية، وابنِ خطة دراسة يومية، واختبر نفسك — بمساعد ذكاء اصطناعي يعمل بحسابك أنت عبر TensorPass AI Connect." />
+    <meta
+      name="description"
+      content="ابحث عن دروس قصيرة بالعربية، وابنِ خطة دراسة يومية، واختبر نفسك — بمساعد ذكاء اصطناعي يعمل بحسابك أنت عبر TensorPass AI Connect."
+    />
+    <!-- MCP discovery for AI Connect and other agents -->
+    <link rel="mcp" type="application/mcp" href="/api/mcp" />
     <style>
-      :root { color-scheme: light; --ink: #17251f; --muted: #5b6b62; --accent: #0f766e; --card: #ffffff; --bg: #f4f7f4; }
+      :root { color-scheme: light; --ink: #17251f; --muted: #5b6b62; --accent: #0f766e; --card: #fff; --bg: #f4f7f4; }
       * { box-sizing: border-box; }
       body { margin: 0; font-family: system-ui, "Segoe UI", Tahoma, sans-serif; background: var(--bg); color: var(--ink); }
       header, main, footer { max-width: 880px; margin-inline: auto; padding-inline: 20px; }
       header { padding-block: 48px 8px; }
       h1 { font-size: 2.4rem; margin: 0 0 8px; }
+      h2.section { margin-block: 32px 4px; }
       .lede { color: var(--muted); font-size: 1.1rem; line-height: 1.9; margin: 0; }
       form { display: flex; gap: 8px; margin-block: 24px 8px; flex-wrap: wrap; }
       input[type="search"], select { padding: 12px 14px; border: 1px solid #cbd5cf; border-radius: 10px; font: inherit; background: var(--card); }
       input[type="search"] { flex: 1 1 260px; }
       button { padding: 12px 20px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font: inherit; cursor: pointer; }
       #status { color: var(--muted); min-height: 1.5em; }
-      #results { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; padding-block: 12px 32px; }
+      #results { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; padding-block: 12px 8px; }
       .card { background: var(--card); border: 1px solid #e2e8e3; border-radius: 14px; padding: 16px; }
-      .card h2 { font-size: 1.05rem; margin: 0 0 6px; line-height: 1.6; }
+      .card h3 { font-size: 1.05rem; margin: 0 0 6px; line-height: 1.6; }
       .card p { color: var(--muted); line-height: 1.8; margin: 0 0 10px; }
       .meta { font-size: 0.85rem; color: var(--accent); font-weight: 600; }
-      footer { color: var(--muted); padding-block: 8px 40px; line-height: 1.9; font-size: 0.95rem; }
+      footer { color: var(--muted); padding-block: 24px 40px; line-height: 1.9; font-size: 0.95rem; }
     </style>
   </head>
   <body>
@@ -31,9 +37,9 @@
       <h1>درسك 📚</h1>
       <p class="lede">
         دروس قصيرة بالعربية في بايثون والويب والبيانات والذكاء الاصطناعي.
-        ابحث بنفسك أدناه، أو افتح المساعد في الزاوية ودعه يبني لك خطة دراسة
-        ويختبرك — يعمل بحساب الذكاء الاصطناعي الخاص بك عبر AI Connect،
-        دون أي مفتاح API في هذا الموقع.
+        ابحث بنفسك أدناه، أو اسأل المساعد فيبني لك خطة دراسة ويختبرك —
+        يعمل بحساب الذكاء الاصطناعي الخاص بك عبر AI Connect، دون أي مفتاح
+        API في هذا الموقع.
       </p>
     </header>
     <main>
@@ -49,6 +55,24 @@
       </form>
       <p id="status" role="status"></p>
       <section id="results" aria-label="نتائج البحث"></section>
+
+      <h2 class="section">اسأل مساعد درسك</h2>
+      <p class="lede">
+        وصّل حسابك في ChatGPT أو Claude أو Gemini عبر إضافة AI Wallet أو
+        تطبيق TensorPass، وسيستخدم المساعد أدوات هذا الموقع الحقيقية:
+        البحث في الدروس، وبناء خطة، وطرح أسئلة اختبار.
+      </p>
+      <!-- AI Connect chat: runs on the visitor's own AI account.
+           Attributes follow the official web-components example. -->
+      <aiconnect-chat
+        variant="inline"
+        mcp="/api/mcp"
+        heading="مساعد درسك"
+        credit="يعمل بحساب الذكاء الاصطناعي الخاص بك عبر AI Connect"
+        system="أنت مساعد درسك التعليمي. أجب بالعربية دائمًا. استخدم أدوات MCP المتاحة (search_lessons وbuild_study_plan وquiz_me) قبل أي توصية، ولا تخترع دروسًا غير موجودة في الكتالوج. عند بناء خطة اذكر كل يوم ودروسه ومدته. عند الاختبار اطرح السؤال وخياراته وانتظر إجابة المتعلم قبل كشف الإجابة الصحيحة. كن مشجعًا ومختصرًا."
+        suggestions='["ابنِ لي خطة بايثون في ٥ أيام، ٤٥ دقيقة يوميًا", "ما دروس الويب للمبتدئين؟", "اختبرني في قواعد البيانات"]'
+        tool-labels='{"search_lessons": "يبحث في الدروس…", "build_study_plan": "يبني خطتك…", "quiz_me": "يجهّز سؤالك…"}'
+      ></aiconnect-chat>
     </main>
     <footer>
       مشروع تعلّمي مفتوح المصدر من محمد عبد السلام، مبني على
@@ -56,16 +80,7 @@
       (Web Components + MCP). الكتالوج تجريبي وقصير عمدًا.
     </footer>
 
-    <script type="module" src="https://unpkg.com/@tensorpass/aiconnect/dist/index.js"></script>
-    <aiconnect-chat
-      locale="ar"
-      mcp="/mcp"
-      title="مساعد درسك"
-      greeting="أهلًا بك في درسك! أخبرني بما تريد تعلّمه وكم دقيقة لديك يوميًا، وسأبني لك خطة من دروسنا الحقيقية."
-      suggestions="ابنِ لي خطة بايثون في ٥ أيام، ٤٥ دقيقة يوميًا|ما دروس الويب للمبتدئين؟|اختبرني في قواعد البيانات"
-      system-prompt="أنت مساعد درسك التعليمي. أجب بالعربية دائمًا. استخدم أدوات MCP المتاحة (search_lessons وbuild_study_plan وquiz_me) قبل أي توصية، ولا تخترع دروسًا غير موجودة في الكتالوج. عند بناء خطة اذكر كل يوم ودروسه ومدته. عند الاختبار اطرح السؤال وخياراته وانتظر إجابة المتعلم قبل كشف الصحيحة. كن مشجعًا ومختصرًا."
-    ></aiconnect-chat>
-
+    <script type="module" src="https://cdn.jsdelivr.net/npm/@tensorpass/aiconnect-elements@0.1/dist/aiconnect-elements.js"></script>
     <script>
       const LEVELS = { beginner: "مبتدئ", intermediate: "متوسط", advanced: "متقدم" };
       const TOPICS = { python: "بايثون", web: "الويب", data: "البيانات", ai: "الذكاء الاصطناعي" };
@@ -80,7 +95,7 @@
         for (const lesson of lessons) {
           const card = document.createElement("article");
           card.className = "card";
-          const title = document.createElement("h2");
+          const title = document.createElement("h3");
           title.textContent = lesson.title;
           const summary = document.createElement("p");
           summary.textContent = lesson.summary;
