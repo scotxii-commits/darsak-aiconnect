@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>درسك — خطط تعلّم بالعربية مع AI Connect</title>
+    <meta name="description" content="ابحث عن دروس قصيرة بالعربية، وابنِ خطة دراسة يومية، واختبر نفسك — بمساعد ذكاء اصطناعي يعمل بحسابك أنت عبر TensorPass AI Connect." />
+    <style>
+      :root { color-scheme: light; --ink: #17251f; --muted: #5b6b62; --accent: #0f766e; --card: #ffffff; --bg: #f4f7f4; }
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: system-ui, "Segoe UI", Tahoma, sans-serif; background: var(--bg); color: var(--ink); }
+      header, main, footer { max-width: 880px; margin-inline: auto; padding-inline: 20px; }
+      header { padding-block: 48px 8px; }
+      h1 { font-size: 2.4rem; margin: 0 0 8px; }
+      .lede { color: var(--muted); font-size: 1.1rem; line-height: 1.9; margin: 0; }
+      form { display: flex; gap: 8px; margin-block: 24px 8px; flex-wrap: wrap; }
+      input[type="search"], select { padding: 12px 14px; border: 1px solid #cbd5cf; border-radius: 10px; font: inherit; background: var(--card); }
+      input[type="search"] { flex: 1 1 260px; }
+      button { padding: 12px 20px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font: inherit; cursor: pointer; }
+      #status { color: var(--muted); min-height: 1.5em; }
+      #results { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; padding-block: 12px 32px; }
+      .card { background: var(--card); border: 1px solid #e2e8e3; border-radius: 14px; padding: 16px; }
+      .card h2 { font-size: 1.05rem; margin: 0 0 6px; line-height: 1.6; }
+      .card p { color: var(--muted); line-height: 1.8; margin: 0 0 10px; }
+      .meta { font-size: 0.85rem; color: var(--accent); font-weight: 600; }
+      footer { color: var(--muted); padding-block: 8px 40px; line-height: 1.9; font-size: 0.95rem; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>درسك 📚</h1>
+      <p class="lede">
+        دروس قصيرة بالعربية في بايثون والويب والبيانات والذكاء الاصطناعي.
+        ابحث بنفسك أدناه، أو افتح المساعد في الزاوية ودعه يبني لك خطة دراسة
+        ويختبرك — يعمل بحساب الذكاء الاصطناعي الخاص بك عبر AI Connect،
+        دون أي مفتاح API في هذا الموقع.
+      </p>
+    </header>
+    <main>
+      <form id="search-form">
+        <input type="search" id="q" placeholder="جرّب: الحلقات، أو قواعد البيانات، أو RTL…" aria-label="ابحث عن درس" />
+        <select id="level" aria-label="المستوى">
+          <option value="">كل المستويات</option>
+          <option value="beginner">مبتدئ</option>
+          <option value="intermediate">متوسط</option>
+          <option value="advanced">متقدم</option>
+        </select>
+        <button type="submit">ابحث</button>
+      </form>
+      <p id="status" role="status"></p>
+      <section id="results" aria-label="نتائج البحث"></section>
+    </main>
+    <footer>
+      مشروع تعلّمي مفتوح المصدر من محمد عبد السلام، مبني على
+      <a href="https://github.com/tensorpass/aiconnect">TensorPass AI Connect</a>
+      (Web Components + MCP). الكتالوج تجريبي وقصير عمدًا.
+    </footer>
+
+    <script type="module" src="https://unpkg.com/@tensorpass/aiconnect/dist/index.js"></script>
+    <aiconnect-chat
+      locale="ar"
+      mcp="/mcp"
+      title="مساعد درسك"
+      greeting="أهلًا بك في درسك! أخبرني بما تريد تعلّمه وكم دقيقة لديك يوميًا، وسأبني لك خطة من دروسنا الحقيقية."
+      suggestions="ابنِ لي خطة بايثون في ٥ أيام، ٤٥ دقيقة يوميًا|ما دروس الويب للمبتدئين؟|اختبرني في قواعد البيانات"
+      system-prompt="أنت مساعد درسك التعليمي. أجب بالعربية دائمًا. استخدم أدوات MCP المتاحة (search_lessons وbuild_study_plan وquiz_me) قبل أي توصية، ولا تخترع دروسًا غير موجودة في الكتالوج. عند بناء خطة اذكر كل يوم ودروسه ومدته. عند الاختبار اطرح السؤال وخياراته وانتظر إجابة المتعلم قبل كشف الصحيحة. كن مشجعًا ومختصرًا."
+    ></aiconnect-chat>
+
+    <script>
+      const LEVELS = { beginner: "مبتدئ", intermediate: "متوسط", advanced: "متقدم" };
+      const TOPICS = { python: "بايثون", web: "الويب", data: "البيانات", ai: "الذكاء الاصطناعي" };
+      const results = document.getElementById("results");
+      const status = document.getElementById("status");
+
+      function render(lessons) {
+        results.replaceChildren();
+        status.textContent = lessons.length
+          ? `وجدنا ${lessons.length} درسًا:`
+          : "لا دروس مطابقة — جرّب كلمة أخرى أو اسأل المساعد.";
+        for (const lesson of lessons) {
+          const card = document.createElement("article");
+          card.className = "card";
+          const title = document.createElement("h2");
+          title.textContent = lesson.title;
+          const summary = document.createElement("p");
+          summary.textContent = lesson.summary;
+          const meta = document.createElement("span");
+          meta.className = "meta";
+          meta.textContent = `${TOPICS[lesson.topic] || lesson.topic} · ${LEVELS[lesson.level] || lesson.level} · ${lesson.minutes} دقيقة`;
+          card.append(title, summary, meta);
+          results.append(card);
+        }
+      }
+
+      async function search() {
+        const params = new URLSearchParams({
+          q: document.getElementById("q").value,
+          level: document.getElementById("level").value,
+        });
+        status.textContent = "جارٍ البحث…";
+        try {
+          const response = await fetch(`/api/search?${params}`);
+          if (!response.ok) throw new Error(response.status);
+          render((await response.json()).lessons);
+        } catch {
+          status.textContent = "تعذّر البحث الآن — تأكد أن الخادم يعمل ثم أعد المحاولة.";
+        }
+      }
+
+      document.getElementById("search-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        search();
+      });
+      search();
+    </script>
+  </body>
+</html>
