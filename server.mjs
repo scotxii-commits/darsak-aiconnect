@@ -1,69 +1,113 @@
-// Darsak server: serves the Arabic RTL page, a small JSON API for the
-// no-AI fallback search, and a stateless MCP endpoint at /mcp.
+// Darsak server: serves the Arabic RTL page, a JSON API for the no-AI
+// fallback search, and a stateless MCP endpoint at /api/mcp.
 // AI Connect (the <aiconnect-chat> element in index.html) connects the
 // visitor's own AI account to these MCP tools; no API key lives here.
-// The MCP wiring follows TensorPass's official web-components example:
+// Wiring follows TensorPass's official web-components example:
 // https://github.com/tensorpass/aiconnect/tree/main/examples/web-components
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { z } from "zod";
-import { buildStudyPlan, getQuiz, listTopics, searchLessons } from "./src/catalog.mjs";
+import {
+  CallToolRequestSchema,
+  ListToolsRequestSchema,
+} from "@modelcontextprotocol/sdk/types.js";
+import {
+  buildStudyPlan,
+  getQuiz,
+  listTopics,
+  searchLessons,
+} from "./src/catalog.mjs";
 
 const port = Number(process.env.PORT || 8080);
 const page = await readFile(new URL("./index.html", import.meta.url), "utf8");
 
-const asText = (value) => ({
-  content: [{ type: "text", text: JSON.stringify(value, null, 2) }],
-});
+const TOOLS = [
+  {
+    name: "search_lessons",
+    description:
+      "Search the Darsak lesson catalog. Arabic queries are normalized, so spelling variants (hamza, teh marbuta, diacritics) still match. Filter by topic, level or maximum minutes.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Arabic or English search text" },
+        topic: { type: "string", enum: ["python", "web", "data", "ai"] },
+        level: { type: "string", enum: ["beginner", "intermediate", "advanced"] },
+        maxMinutes: { type: "number", description: "Only lessons at most this long" },
+      },
+    },
+  },
+  {
+    name: "build_study_plan",
+    description:
+      "Build a day-by-day study plan for a topic that respects a daily minute budget, easiest lessons first.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        topic: { type: "string", enum: ["python", "web", "data", "ai"] },
+        days: { type: "number", description: "Number of days (1-30, default 5)" },
+        minutesPerDay: { type: "number", description: "Daily budget (10-480, default 45)" },
+      },
+    },
+  },
+  {
+    name: "quiz_me",
+    description:
+      "Return one multiple-choice question for a topic. The correct answer is deliberately not included; ask the learner first.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        topic: { type: "string", enum: ["python", "web", "data", "ai"] },
+      },
+      required: ["topic"],
+    },
+  },
+];
+
+const clamp = (value, min, max, fallback) => {
+  const number = Number(value);
+  return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback;
+};
+
+function callTool(name, args = {}) {
+  switch (name) {
+    case "search_lessons":
+      return searchLessons(args.query || "", {
+        topic: args.topic,
+        level: args.level,
+        maxMinutes: args.maxMinutes,
+      });
+    case "build_study_plan":
+      return buildStudyPlan({
+        topic: args.topic,
+        days: clamp(args.days, 1, 30, 5),
+        minutesPerDay: clamp(args.minutesPerDay, 10, 480, 45),
+      });
+    case "quiz_me":
+      return getQuiz(args.topic) ?? { error: "unknown topic", topics: listTopics() };
+    default:
+      throw new Error(`unknown tool: ${name}`);
+  }
+}
 
 function buildMcpServer() {
-  const server = new McpServer({ name: "darsak", version: "1.0.0" });
-
-  server.registerTool(
-    "search_lessons",
-    {
-      title: "Search lessons",
-      description:
-        "Search the Darsak lesson catalog. Arabic queries are normalized, so spelling variants (hamza, teh marbuta, diacritics) still match. Filter by topic, level or maximum minutes.",
-      inputSchema: {
-        query: z.string().default(""),
-        topic: z.enum(["python", "web", "data", "ai"]).optional(),
-        level: z.enum(["beginner", "intermediate", "advanced"]).optional(),
-        maxMinutes: z.number().int().positive().optional(),
-      },
-    },
-    async ({ query, topic, level, maxMinutes }) =>
-      asText(searchLessons(query, { topic, level, maxMinutes })),
+  const server = new Server(
+    { name: "darsak", version: "1.0.0" },
+    { capabilities: { tools: {} } },
   );
-
-  server.registerTool(
-    "build_study_plan",
-    {
-      title: "Build a study plan",
-      description:
-        "Build a day-by-day study plan for a topic that respects a daily minute budget, easiest lessons first.",
-      inputSchema: {
-        topic: z.enum(["python", "web", "data", "ai"]).optional(),
-        days: z.number().int().min(1).max(30).default(5),
-        minutesPerDay: z.number().int().min(10).max(480).default(45),
-      },
-    },
-    async (options) => asText(buildStudyPlan(options)),
-  );
-
-  server.registerTool(
-    "quiz_me",
-    {
-      title: "Quiz me",
-      description:
-        "Return one multiple-choice question for a topic. The correct answer is deliberately not included; check the learner's reply against the lesson summary.",
-      inputSchema: { topic: z.enum(["python", "web", "data", "ai"]) },
-    },
-    async ({ topic }) => asText(getQuiz(topic) ?? { error: "unknown topic", topics: listTopics() }),
-  );
-
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }));
+  server.setRequestHandler(CallToolRequestSchema, async (request) => {
+    const { name, arguments: args } = request.params;
+    try {
+      const result = callTool(name, args);
+      return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
+    } catch (error) {
+      return {
+        content: [{ type: "text", text: String(error.message || error) }],
+        isError: true,
+      };
+    }
+  });
   return server;
 }
 
@@ -86,20 +130,19 @@ const httpServer = createServer(async (req, res) => {
     return;
   }
 
-  // Fallback for visitors without an AI account connected yet.
+  // Fallback for visitors who have not connected an AI account yet.
   if (url.pathname === "/api/search") {
-    const maxMinutes = Number(url.searchParams.get("maxMinutes")) || undefined;
     sendJson(res, 200, {
       lessons: searchLessons(url.searchParams.get("q") || "", {
         topic: url.searchParams.get("topic") || undefined,
         level: url.searchParams.get("level") || undefined,
-        maxMinutes,
+        maxMinutes: Number(url.searchParams.get("maxMinutes")) || undefined,
       }),
     });
     return;
   }
 
-  if (url.pathname === "/mcp") {
+  if (url.pathname === "/api/mcp") {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     let body;
@@ -127,5 +170,5 @@ const httpServer = createServer(async (req, res) => {
 });
 
 httpServer.listen(port, () => {
-  console.log(`Darsak listening on http://localhost:${port} (MCP at /mcp)`);
+  console.log(`Darsak listening on http://localhost:${port} (MCP at /api/mcp)`);
 });
