@@ -1,0 +1,17 @@
+{
+  "name": "darsak-aiconnect",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Arabic RTL study-path finder built with TensorPass AI Connect (Web Components + MCP).",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.0"
+  }
+}
